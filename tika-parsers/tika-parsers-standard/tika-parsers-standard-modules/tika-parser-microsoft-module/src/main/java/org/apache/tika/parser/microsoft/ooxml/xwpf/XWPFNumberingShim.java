@@ -107,7 +107,8 @@ public class XWPFNumberingShim {
     }
 
     /**
-     * Build override level tuples array for a given numId with the specified length.
+     * Build the level tuples array, with the specified length, for a numId that overrides levels.
+     * A level that it does not override is its abstractNum's.
      * Returns null if there are no overrides for this numId.
      */
     public LevelTuple[] getOverrideLevels(int numId, int length) {
@@ -115,14 +116,14 @@ public class XWPFNumberingShim {
         if (overrides == null || overrides.isEmpty()) {
             return null;
         }
+        LevelTuple[] levels = getAbstractNumLevels(getAbstractNumId(numId));
         LevelTuple[] result = new LevelTuple[length];
         for (int i = 0; i < length; i++) {
-            LevelTuple override = overrides.get(i);
-            if (override != null) {
-                result[i] = override;
-            } else {
-                result[i] = new LevelTuple("%" + i + ".");
+            LevelTuple level = overrides.get(i);
+            if (level == null && levels != null && i < levels.length) {
+                level = levels[i];
             }
+            result[i] = level != null ? level : new LevelTuple("%" + i + ".");
         }
         return result;
     }

@@ -561,6 +561,18 @@ public class WordParserTest extends TikaTest {
     }
 
     @Test
+    public void testListPartialOverride() throws Exception {
+        // one list overrides only its second level, the other only its first;
+        // the text of each paragraph is its number
+        String[] paragraphs =
+                getText("testWORD_listPartialOverride.doc").trim().split("\\s*\n\\s*");
+        assertEquals(18, paragraphs.length);
+        for (String paragraph : paragraphs) {
+            assertTrue(paragraph.matches("(.+) \\1"), paragraph);
+        }
+    }
+
+    @Test
     public void testMultiAuthorsManagers() throws Exception {
         XMLResult r = getXML("testWORD_multi_authors.doc");
         String[] authors = r.metadata.getValues(TikaCoreProperties.CREATOR);

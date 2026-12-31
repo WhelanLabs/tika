@@ -93,14 +93,10 @@ public class ListManager extends AbstractListManager {
                 //silently skip
                 return "";
             }
-            LevelTuple[] levelTuples = new LevelTuple[listData.getLevels().length];
-            for (int i = 0; i < listData.getLevels().length; i++) {
-                levelTuples[i] = buildTuple(i, listData.getLevels()[i]);
-            }
-            lc = new ParagraphLevelCounter(levelTuples);
+            lc = new ParagraphLevelCounter(buildTuples(listData));
         }
         if (overrideTuples == null) {
-            overrideTuples = buildOverrideTuples(paragraph, lc.getNumberOfLevels());
+            overrideTuples = buildOverrideTuples(currNumId, currAbNumId);
         }
         int startAt = startAt(currNumId, paragraph.getIlvl());
         int restartAt = startAt >= 0
@@ -152,27 +148,34 @@ public class ListManager extends AbstractListManager {
         return new LevelTuple(start, restart, lvlText, numFmt, isLegal);
     }
 
-    private LevelTuple[] buildOverrideTuples(Paragraph par, int length) {
-        ListFormatOverrideLevel overrideLevel;
-        // find the override for this level
-        if (listTables.getLfoData(par.getIlfo()).getRgLfoLvl().length == 0) {
-            return null;
+    private LevelTuple[] buildTuples(ListData listData) {
+        ListLevel[] levels = listData.getLevels();
+        LevelTuple[] levelTuples = new LevelTuple[levels.length];
+        for (int i = 0; i < levels.length; i++) {
+            levelTuples[i] = buildTuple(i, levels[i]);
         }
-        overrideLevel = listTables.getLfoData(par.getIlfo()).getRgLfoLvl()[0];
-        if (overrideLevel == null) {
-            return null;
-        }
-        LevelTuple[] levelTuples = new LevelTuple[length];
-        ListLevel listLevel = overrideLevel.getLevel();
-        if (listLevel == null) {
-            return null;
-        }
-        for (int i = 0; i < length; i++) {
-            levelTuples[i] = buildTuple(i, listLevel);
-        }
-
         return levelTuples;
+    }
 
+    /**
+     * @return the levels of this list with those that its overrides format replaced, or null
+     * if they format none
+     */
+    private LevelTuple[] buildOverrideTuples(int ilfo, int lsid) {
+        LevelTuple[] levelTuples = null;
+        for (ListFormatOverrideLevel override : listTables.getLfoData(ilfo).getRgLfoLvl()) {
+            if (override == null || override.getLevel() == null) {
+                continue;
+            }
+            if (levelTuples == null) {
+                levelTuples = buildTuples(listTables.getListData(lsid));
+            }
+            int i = override.getLevelNum();
+            if (i < levelTuples.length) {
+                levelTuples[i] = buildTuple(i, override.getLevel());
+            }
+        }
+        return levelTuples;
     }
 
     private String convertToNewNumberText(String numberText, byte[] numberOffsets) {
